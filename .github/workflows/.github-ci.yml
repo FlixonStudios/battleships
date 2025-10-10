@@ -1,0 +1,37 @@
+name: Build and Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  applicationfolder: public
+  AWS_REGION: ap-southeast-1
+  S3BUCKET: https://ap-southeast-1.console.aws.amazon.com/s3/buckets/battleships-poc?region=ap-southeast-1&bucketType=general 
+
+jobs:
+  build:
+    name: Build and Package
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v2
+        name: Checkout Repository
+
+      - uses: aws-actions/configure-aws-credentials@v1
+        with:
+          role-to-assume: ${{ secrets.IAMROLE_GITHUB }}
+          role-session-name: GitHub-Action-Role
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: chmod
+        run: chmod -R +x ./.github
+
+      - name: Upload Artifact to s3
+        working-directory: ${{ env.applicationfolder }}
+        run: aws s3 cp ./ s3://${{ env.S3BUCKET }}/
+        
+#  sample: https://github.com/aws-samples/aws-codedeploy-github-actions-deployment/blob/main/.github/workflows/deploy.yml
